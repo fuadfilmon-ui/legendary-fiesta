@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Chicken Highway - Betting Game</title>
+    <script src="https://cdn.jsdelivr.net/npm/phaser@3.55.2/dist/phaser.min.js"></script>
+    <style>
+        body { margin: 0; background: #000; display: flex; justify-content: center; align-items: center; height: 100vh; overflow: hidden; font-family: sans-serif; }
+        #game-container { border: 4px solid #333; border-radius: 15px; overflow: hidden; box-shadow: 0 0 20px rgba(0,0,0,0.5); }
+    </style>
+</head>
+<body>
+    <div id="game-container"></div>
+
+<script>
+    const config = {
+        type: Phaser.AUTO,
+        width: 360,
+        height: 640,
+        parent: 'game-container',
+        physics: { default: 'arcade', arcade: { gravity: { y: 0 } } },
+        scene: { preload: preload, create: create, update: update }
+    };
+
+    const game = new Phaser.Game(config);
+    let chicken, cursors, cars;
+    let isGameOver = false;
+    let score = 1.00;
+    let scoreText, balanceText;
+    let balance = 15.30;
+    let gameState = "IDLE"; // IDLE, PLAYING
+
+    function preload() {
+        // የዳራ እና የቁምፊዎች ምስሎች (ከኦንላይን የተወሰዱ ተቀራራቢ ምስሎች)
+        this.load.image('desert', 'https://labs.phaser.io/assets/skies/space3.png'); // ለጊዜው እንደ ዳራ
+        this.load.image('road', 'https://labs.phaser.io/assets/sprites/asuna_by_be_honakas.png'); // የመንገድ ቦታ
+        this.load.spritesheet('chicken', 'https://labs.phaser.io/assets/sprites/chick.png', { frameWidth: 16, frameHeight: 18 });
+        this.load.image('car', 'https://labs.phaser.io/assets/sprites/car-yellow.png');
+    }
+
+    function create() {
+        // 1. ዳራ (Desert Background)
+        let bg = this.add.rectangle(180, 320, 360, 640, 0xedc9af); // የበረሃ ቀለም
+        
+        // 2. መንገዱ (The Highway)
+        let road = this.add.rectangle(230, 320, 180, 640, 0x333333); // ጥቁር አስፓልት
+        this.add.rectangle(230, 320, 5, 640, 0xffffff, 0.5); // የመንገድ መስመር
+
+        // 3. ዶሮዋ (The Chicken)
+        chicken = this.physics.add.sprite(100, 580, 'chicken').setScale(2.5);
+        chicken.setDepth(2); // ዶሮዋ በመሃል ናት
+
+        // 4. መኪናዎች (Cars Group)
+        cars = this.physics.add.group();
+
+        // 5. ጽሁፎች (UI)
+        scoreText = this.add.text(180, 50, '1.00x', { fontSize: '40px', fill: '#fff', fontWeight: 'bold' }).setOrigin(0.5);
+        balanceText = this.add.text(20, 600, 'Balance: ' + balance.toFixed(2) + ' ETB', { fontSize: '16px', fill: '#fff' });
+
+        // 6. Start Button
+        let startBtn = this.add.rectangle(180, 550, 120, 50, 0x28a745).setInteractive();
+        let startText = this.add.text(180, 550, 'START', { fontSize: '20px', fill: '#fff' }).setOrigin(0.5);
+
+        startBtn.on('pointerdown', () => {
+            if (gameState === "IDLE") {
+                startBtn.setVisible(false);
+                startText.setVisible(false);
+                startGame();
+            }
+        });
+
+        // 7. Collision (መኪና ሲገጭ)
+        this.physics.add.overlap(chicken, cars, hitCar, null, this);
+    }
+
+    function startGame() {
+        gameState = "PLAYING";
+        score = 1.00;
+        chicken.setPosition(100, 580);
+    }
+
+    function createCar(scene) {
+        if (gameState !== "PLAYING") return;
+        
+        let yPos = Phaser.Math.Between(100, 500);
+        let car = scene.physics.add.sprite(400, yPos, 'car').setScale(0.8);
+        
+        // **Layering Logic**: መኪናው በዘፈቀደ ከፊት ወይም ከኋላ እንዲያልፍ
+        if (Math.random() > 0.5) {
+            car.setDepth(3); // ከዶሮዋ ፊት ያልፋል
+            car.setTint(0xffaaaa); 
+        } else {
+            car.setDepth(1); // ከዶሮዋ ጀርባ ያልፋል
+        }
+
+        car.setVelocityX(-200 - (score * 20)); // ውጤቱ በጨመረ ቁጥር መኪናው ይፈጥናል
+    }
+
+    let carTimer = 0;
+
+    function update(time, delta) {
+        if (gameState === "PLAYING") {
+            score += 0.001;
+            scoreText.setText(score.toFixed(2) + 'x');
+
+            // ዶሮዋን ወደ መንገዱ ቀስ ብሎ ማስገባት
+            if (chicken.x < 230) chicken.x += 0.5;
+
+            // መኪናዎችን በየጊዜው መፍጠር
+            carTimer += delta;
+            if (carTimer > 1000) {
+                createCar(this);
+                carTimer = 0;
+            }
+        }
+    }
+
+    function hitCar() {
+        if (gameState === "PLAYING") {
+            gameState = "IDLE";
+            alert("ዶሮዋ ተገጭታለች! Game Over. ውጤት: " + score.toFixed(2) + "x");
+            location.reload(); // ጌሙን እንደገና ለማስጀመር
+        }
+    }
+</script>
+</body>
+</html>
